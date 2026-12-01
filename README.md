@@ -125,16 +125,16 @@ macOS/Linux:
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 Install Dependencies
-cd backend
-uv sync
+uv sync          # run from the repository root (pyproject.toml / uv.lock live here)
 
 Run Backend
+cd backend
 uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 
 🌐 Frontend Setup
 cd frontend
 npm install
-npm start
+npm start      # uses http://127.0.0.1:8000 unless REACT_APP_API_URL is set
 
 
 Frontend URL:
@@ -162,6 +162,28 @@ Prophet Time Series Models
 Forecast horizon: 36 months
 
 File: all_region_models.joblib
+
+☁️ Deployment (Render backend + Vercel frontend)
+
+1. Backend on Render
+   - Push the whole repository to GitHub (the backend loads ../Models, so Models/ must be included).
+   - Render > New > Blueprint, select the repo (uses render.yaml), or create a Web Service manually:
+     - Build command: pip install -r requirements.txt
+     - Start command: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+     - Health check path: /healthz
+     - Env var PYTHON_VERSION=3.11.9
+   - Prophet + scikit-learn need roughly 400-500 MB RAM; use a plan with at least 1 GB if the free instance runs out of memory.
+   - Verify: https://<your-backend>.onrender.com/available_regions
+
+2. Frontend on Vercel
+   - Vercel > Add New > Project, import the repo.
+   - Root Directory: frontend (Create React App, build: npm run build, output: build).
+   - Environment variable: REACT_APP_API_URL=https://<your-backend>.onrender.com (no trailing slash).
+   - Redeploy the frontend whenever this variable changes (it is read at build time).
+
+3. Lock down CORS
+   - In Render, set FRONTEND_URL=https://<your-app>.vercel.app and redeploy the backend.
+   - Multiple origins can be comma-separated.
 
 📄 License
 

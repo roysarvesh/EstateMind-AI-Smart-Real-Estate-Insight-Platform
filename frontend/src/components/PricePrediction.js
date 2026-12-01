@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { FaHome, FaBath, FaRulerCombined, FaMapMarkerAlt, FaBuilding, FaRupeeSign, FaMoneyBillWave } from 'react-icons/fa';
+import { FaHome, FaBath, FaRulerCombined, FaMapMarkerAlt, FaBuilding, FaMoneyBillWave } from 'react-icons/fa';
+import API_URL from '../config';
 
 const PricePrediction = () => {
   const [propertyTitle, setPropertyTitle] = useState('');
@@ -7,6 +8,7 @@ const PricePrediction = () => {
   const [totalArea, setTotalArea] = useState(1200);
   const [baths, setBaths] = useState(2);
   const [balcony, setBalcony] = useState('Yes');
+  const [pricePerSqft, setPricePerSqft] = useState('');
   const [predictionResult, setPredictionResult] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -26,12 +28,6 @@ const PricePrediction = () => {
     return 'Other';
   };
 
-  // Extract city from location
-  const extractCity = (location) => {
-    const parts = location.split(',');
-    return parts[parts.length - 1].trim();
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
@@ -41,19 +37,22 @@ const PricePrediction = () => {
     // Extract BHK from property title
     const bhk = extractBHK(propertyTitle) || 2;
 
+    // Optional: if left blank, the backend falls back to the training-data median
+    const pps = parseFloat(pricePerSqft);
+
     // Prepare data matching your backend's PriceRequest model
     const requestData = {
       Location: location,
       City: location.split(',').pop()?.trim() || 'Unknown', // Extract city from location
       BHK: bhk,
       Total_Area: parseFloat(totalArea),
-      Price_per_SQFT: 5000, // You may want to add this as an input field
+      Price_per_SQFT: Number.isFinite(pps) && pps > 0 ? pps : null,
       Bathroom: parseInt(baths),
       Balcony: balcony === 'Yes'
     };
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/predict_price', {
+      const response = await fetch(`${API_URL}/predict_price`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -129,6 +128,20 @@ const PricePrediction = () => {
                 onChange={(e) => setTotalArea(parseInt(e.target.value) || 0)}
                 className="animated-input"
               />
+            </div>
+            
+            <div className="form-group">
+              <label htmlFor="pricePerSqft"><FaMoneyBillWave /> Price per sq ft (optional)</label>
+              <input
+                type="number"
+                id="pricePerSqft"
+                min="0"
+                value={pricePerSqft}
+                onChange={(e) => setPricePerSqft(e.target.value)}
+                placeholder="e.g., 8000 (leave blank for a typical value)"
+                className="animated-input"
+              />
+              <small>Local price per square foot in ₹. If blank, a typical value from the training data is used.</small>
             </div>
             
             <div className="form-group">

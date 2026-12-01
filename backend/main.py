@@ -29,10 +29,15 @@ TS_MODELS_PATH = os.path.join(
 # -----------------------------------------------------
 app = FastAPI(title="EstateMind AI Backend API")
 
+# Comma-separated list of allowed frontend origins, e.g.
+#   FRONTEND_URL=https://estatemind.vercel.app
+# Defaults to "*" (any origin) so local development keeps working.
+_origins = [o.strip().rstrip("/") for o in os.getenv("FRONTEND_URL", "*").split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # You can restrict to frontend domain later
-    allow_credentials=True,
+    allow_origins=_origins or ["*"],
+    allow_credentials=False,  # no cookies/auth are used, so credentials are not needed
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -79,7 +84,7 @@ class PriceRequest(BaseModel):
     City: str
     BHK: int
     Total_Area: float
-    Price_per_SQFT: float
+    Price_per_SQFT: Optional[float] = None  # pipeline falls back to the training median
     Bathroom: int
     Balcony: Optional[int] = None
 
@@ -102,7 +107,7 @@ def health_check():
 @app.post("/predict_price")
 def predict_price(request: PriceRequest):
     try:
-        property_data = request.dict()
+        property_data = request.model_dump()
         price = real_estate_predictor.predict(property_data)
 
         return {

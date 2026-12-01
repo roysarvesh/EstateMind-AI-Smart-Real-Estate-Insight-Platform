@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area } from 'recharts';
 import { FaChartLine, FaGlobeAmericas, FaCalendarAlt, FaChartBar, FaInfoCircle, FaExchangeAlt, FaDatabase, FaTimes, FaPlus } from 'react-icons/fa';
+import API_URL from '../config';
 
 const PriceForecasting = () => {
   const [selectedRegions, setSelectedRegions] = useState([]);
@@ -18,7 +19,7 @@ const PriceForecasting = () => {
   useEffect(() => {
     const fetchRegions = async () => {
       try {
-        const response = await fetch('http://127.0.0.1:8000/available_regions');
+        const response = await fetch(`${API_URL}/available_regions`);
         if (!response.ok) throw new Error('Failed to fetch regions');
         const data = await response.json();
         setAvailableRegions(data.regions);
@@ -47,7 +48,7 @@ const PriceForecasting = () => {
         const region = selectedRegions[0];
         const horizon = forecastMonths;
 
-        const response = await fetch('http://127.0.0.1:8000/forecast', {
+        const response = await fetch(`${API_URL}/forecast`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -103,7 +104,7 @@ const PriceForecasting = () => {
         
         // Fetch forecasts for all selected regions in parallel
         const promises = selectedRegions.map(region =>
-          fetch('http://127.0.0.1:8000/forecast', {
+          fetch(`${API_URL}/forecast`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -190,36 +191,6 @@ const PriceForecasting = () => {
       setSelectedRegionForStats(availableRegions[0]);
     }
   }, [availableRegions, selectedRegions.length]);
-
-  // Get forecast summary for single region
-  const getForecastSummary = (forecastData) => {
-    if (!forecastData || forecastData.length === 0) return null;
-    
-    // Find the point where forecast begins
-    const forecastStartIndex = forecastData.findIndex(d => d.isForecast);
-    if (forecastStartIndex === -1) return null;
-    
-    const forecastStart = forecastData[forecastStartIndex];
-    const forecastEnd = forecastData[forecastData.length - 1];
-    
-    if (!forecastStart || !forecastEnd) return null;
-    
-    const currentValue = forecastStart.yhat;
-    const forecastEndValue = forecastEnd.yhat;
-    const totalChange = forecastEndValue - currentValue;
-    const percentChange = (totalChange / currentValue) * 100;
-    
-    return {
-      current_value: currentValue,
-      forecast_end_value: forecastEndValue,
-      forecast_start_value: currentValue,
-      total_change: totalChange,
-      percent_change: percentChange,
-      max_forecast: Math.max(...forecastData.slice(forecastStartIndex).map(d => d.yhat)),
-      min_forecast: Math.min(...forecastData.slice(forecastStartIndex).map(d => d.yhat)),
-      forecast_periods: forecastData.length - forecastStartIndex
-    };
-  };
 
   // Render single region forecast - FIXED VERSION
   const renderSingleForecast = () => {
