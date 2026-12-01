@@ -199,8 +199,7 @@ const PriceForecasting = () => {
     const data = forecastData.data;
     if (!data || data.length === 0) return null;
 
-    // Separate historical and forecast data for calculations
-    const historicalData = data.filter(d => d.isHistorical);
+    // Separate forecast data for calculations
     const forecastOnlyData = data.filter(d => d.isForecast);
 
     // Calculate summary stats (only for forecast period)
