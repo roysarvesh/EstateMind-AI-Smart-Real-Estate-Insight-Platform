@@ -1,6 +1,6 @@
 # Render Blueprint for the FastAPI backend.
 # Dashboard: New + > Blueprint, pick this repo. Or create a Web Service by hand
-# with the same build/start commands.
+# with the same build/start commands and environment variables.
 services:
   - type: web
     name: estatemind-api
@@ -9,11 +9,14 @@ services:
     # If the service runs out of memory on "free", switch to "starter".
     plan: free
     buildCommand: pip install -r requirements.txt
-    # Must start from backend/ so the pickled model can import `feature_engineering`.
-    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    # 1) apply database migrations (never blocks startup if the DB is unreachable)
+    # 2) start the API from backend/ so the pickled model can import `feature_engineering`
+    startCommand: cd backend && python -m app.database.migrate && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: DATABASE_URL
+        sync: false   # Supabase "Session pooler" connection string (see README)
       - key: FRONTEND_URL
-        sync: false   # set to your Vercel URL, e.g. https://estatemind.vercel.app
+        sync: false   # your Vercel URL, e.g. https://estatemind.vercel.app
